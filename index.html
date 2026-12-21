@@ -52,6 +52,18 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 .modalbox{background:#0f2417;border:1px solid #2f5d3a;border-radius:22px;padding:20px;max-height:85vh;overflow:auto}
 .close{width:100%;margin-top:16px;padding:14px;border:none;border-radius:14px;background:#a3e635;font-weight:900;font-size:16px}
 .pick{padding:12px 0;border-bottom:1px solid #245233;line-height:1.4}
+.savebtn{width:100%;margin-top:14px;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#facc15,#f97316);color:#111;font-weight:900;font-size:16px}
+.savedtitle{margin-top:24px;font-size:20px}
+.savedcard{background:#07130c;border:1px solid #245233;border-radius:16px;padding:14px;margin-top:12px}
+.savedhead{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.savedname{font-weight:900;font-size:17px}
+.saveddate{color:#a7f3d0;font-size:13px;margin-top:3px}
+.savedpick{color:#d9f99d;line-height:1.5;margin-top:8px;font-size:15px}
+.savedactions{display:flex;gap:9px;margin-top:13px}
+.loadbtn{flex:1;padding:12px;border:none;border-radius:12px;background:#14532d;color:#bef264;font-weight:900;font-size:15px}
+.delbtn{flex:1;padding:12px;border:1px solid #7f1d1d;border-radius:12px;background:#2a0a0a;color:#fca5a5;font-weight:900;font-size:15px}
+.removepick{float:right;background:none;border:none;font-size:18px}
+.clearbtn{width:100%;margin-top:12px;padding:13px;border:1px solid #7f1d1d;border-radius:14px;background:#2a0a0a;color:#fca5a5;font-weight:900;font-size:15px}
 </style>
 </head>
 <body>
@@ -98,7 +110,14 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 </div>
 
 <div class="modal" id="modal"><div class="modalbox">
-<h2>🧾 Betslip Yangu</h2><div id="picks"></div>
+<h2>🧾 Betslip Yangu</h2>
+<div id="picks"></div>
+<button class="savebtn" onclick="saveSlip()">💾 Hifadhi Slip Hii</button>
+<button class="clearbtn" onclick="clearSlip()">🗑️ Futa Slip ya Sasa</button>
+
+<h3 class="savedtitle">📂 Slip Zangu Zilizohifadhiwa</h3>
+<div id="savedSlips"></div>
+
 <button class="close" onclick="document.getElementById('modal').style.display='none'">Funga</button>
 </div></div>
 
@@ -131,7 +150,6 @@ out.push(...await Promise.all(items.slice(i,i+size).map(fn)));
 return out;
 }
 
-// Matokeo halisi ya timu kutoka ESPN schedule
 async function fetchTeamHistory(teamId){
 const years=[now.getFullYear(),now.getFullYear()-1];
 let events=[];
@@ -158,7 +176,6 @@ games.sort((a,b)=>b.date-a.date);
 return games;
 }
 
-// Kona, kadi, shots halisi kutoka boxscore
 async function fetchBoxStats(eventId,teamId){
 const d=await getJSON('https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event='+eventId);
 const teams=d&&d.boxscore&&d.boxscore.teams;
@@ -286,11 +303,9 @@ homeName:home.team.displayName,awayName:away.team.displayName,
 homeId:String(home.team.id),awayId:String(away.team.id),
 time:new Date(e.date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})});
 }
-// Data halisi ya kila timu
 const ids=[...new Set(raw.flatMap(m=>[m.homeId,m.awayId]))];
 const histories={};
 await inBatches(ids,12,async id=>{histories[id]=await fetchTeamHistory(id)});
-// Boxscore halisi ya mechi 3 za mwisho za kila timu
 const boxes={};
 await inBatches(ids,12,async id=>{
 const last3=(histories[id]||[]).slice(0,3);
@@ -425,17 +440,85 @@ slip.push({key,market,odds:1.65});
 btn.parentElement.querySelectorAll('.market').forEach(x=>x.classList.remove('selected'));
 btn.classList.add('selected');updateSlip();
 }
+function removePick(i){
+slip.splice(i,1);updateSlip();renderPicks();
+}
+function clearSlip(){
+if(!slip.length)return;
+if(confirm('Una uhakika unataka kufuta slip ya sasa?')){
+slip=[];updateSlip();renderPicks();renderMatches();
+}
+}
 function updateSlip(){
 const odds=slip.reduce((a,x)=>a*x.odds,1);
 document.getElementById('slipInfo').textContent=`Mechi ${slip.length} • Odds ${odds.toFixed(2)}`;
 }
-function openSlip(){
+function renderPicks(){
 document.getElementById('picks').innerHTML=slip.length?
-slip.map(x=>`<div class="pick"><b>${x.key}</b><br>Market: ${x.market} • Odds ${x.odds}</div>`).join(''):
+slip.map((x,i)=>`<div class="pick"><button class="removepick" onclick="removePick(${i})">❌</button><b>${x.key}</b><br>Market: ${x.market} • Odds ${x.odds}</div>`).join(''):
 '<p class="pick">Bado hujachagua mechi yoyote.</p>';
+}
+
+// Kuhifadhi betslip kwenye simu
+function getSaved(){
+try{return JSON.parse(localStorage.getItem('hunchoSlips'))||[]}catch(e){return[]}
+}
+function setSaved(list){
+localStorage.setItem('hunchoSlips',JSON.stringify(list));
+}
+function saveSlip(){
+if(!slip.length){alert('Kwanza chagua mechi angalau moja.');return}
+const defaultName='Slip ya '+new Date().toLocaleDateString('en-GB');
+const name=prompt('Iite slip hii jina gani?',defaultName);
+if(name===null)return;
+const saved=getSaved();
+saved.unshift({
+name:name.trim()||defaultName,
+date:new Date().toLocaleString('en-GB'),
+odds:+slip.reduce((a,x)=>a*x.odds,1).toFixed(2),
+picks:JSON.parse(JSON.stringify(slip))
+});
+setSaved(saved);
+renderSaved();
+alert('✅ Slip imehifadhiwa!');
+}
+function deleteSaved(i){
+const saved=getSaved();
+if(confirm('Una uhakika unataka kufuta "'+saved[i].name+'"?')){
+saved.splice(i,1);
+setSaved(saved);
+renderSaved();
+}
+}
+function loadSaved(i){
+const saved=getSaved();
+slip=JSON.parse(JSON.stringify(saved[i].picks));
+updateSlip();renderPicks();
+alert('📂 "'+saved[i].name+'" imefunguliwa kwenye betslip ya sasa.');
+}
+function renderSaved(){
+const saved=getSaved();
+document.getElementById('savedSlips').innerHTML=saved.length?
+saved.map((s,i)=>`
+<div class="savedcard">
+<div class="savedhead"><div>
+<div class="savedname">🧾 ${s.name}</div>
+<div class="saveddate">${s.date} • Mechi ${s.picks.length} • Odds ${s.odds}</div>
+</div></div>
+${s.picks.map(p=>`<div class="savedpick">⚽ <b>${p.key}</b><br>Market: ${p.market}</div>`).join('')}
+<div class="savedactions">
+<button class="loadbtn" onclick="loadSaved(${i})">📂 Ifungue</button>
+<button class="delbtn" onclick="deleteSaved(${i})">🗑️ Futa</button>
+</div>
+</div>`).join(''):
+'<p class="pick">Bado hujahifadhi slip yoyote.</p>';
+}
+function openSlip(){
+renderPicks();renderSaved();
 document.getElementById('modal').style.display='block';
 }
 document.getElementById('search').addEventListener('input',()=>{renderMatches();renderStats()});
+updateSlip();
 loadMatches();
 </script>
 </body>
