@@ -8,13 +8,13 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
 body{background:#07130c;color:#f2fff5;padding-bottom:95px}
 header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 55%,#365314)}
-.logo{font-size:27px;font-weight:900;color:#a3e635;letter-spacing:.5px}
+.logo{font-size:27px;font-weight:900;color:#a3e635}
 .logo span{color:#facc15}
-.sub{color:#d9f99d;margin-top:6px;font-size:15px;line-height:1.4}
+.sub{color:#d9f99d;margin-top:6px;font-size:15px}
 .search{margin:16px;background:#0f2417;border:1px solid #2f5d3a;border-radius:16px;padding:15px;color:#ecfccb;width:calc(100% - 32px);font-size:16px;outline:none}
 .tabs{display:flex;gap:10px;padding:0 16px 14px}
 .tab{flex:1;border:1px solid #2f5d3a;background:#0f2417;color:#d9f99d;padding:15px 8px;border-radius:16px;font-size:17px;font-weight:800}
-.tab.active{background:linear-gradient(135deg,#84cc16,#16a34a);color:#04150a;border:none;box-shadow:0 8px 24px rgba(132,204,22,.35)}
+.tab.active{background:linear-gradient(135deg,#84cc16,#16a34a);color:#04150a;border:none}
 .section{display:none;padding:0 16px}
 .section.active{display:block}
 .title{font-size:23px;margin:8px 0 6px}
@@ -36,7 +36,6 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 .loading{text-align:center;color:#d9f99d;padding:35px 10px;font-size:17px}
 .slipbar{position:fixed;left:0;right:0;bottom:0;background:#04150a;border-top:1px solid #2f5d3a;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .slipbar small{color:#bbf7d0;display:block}
-.slipbar b{font-size:18px}
 .open{background:linear-gradient(135deg,#facc15,#f97316);border:none;color:#111;font-weight:900;font-size:17px;padding:15px 18px;border-radius:15px}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);padding:20px;z-index:10}
 .modalbox{background:#0f2417;border:1px solid #2f5d3a;border-radius:22px;padding:20px;max-height:85vh;overflow:auto}
@@ -45,7 +44,6 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 </style>
 </head>
 <body>
-
 <header>
 <div class="logo">🧪 HUNCHO <span>ANALYSIS LAB</span></div>
 <div class="sub">Mechi za leo na uchambuzi wa timu • <span id="date"></span></div>
@@ -67,7 +65,6 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 <main class="section" id="statsSection">
 <h2 class="title">📊 Team Stats</h2>
 <p class="desc">Chagua category, app itapanga mechi za leo na kuelezea market nzuri chini ya kila mechi.</p>
-
 <div class="cats">
 <button class="cat active" onclick="setCat('score',this)">⚽ Magoli ya Kufunga</button>
 <button class="cat" onclick="setCat('concede',this)">🥅 Magoli ya Kufungwa</button>
@@ -75,10 +72,9 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 <button class="cat" onclick="setCat('clean',this)">🧤 Clean Sheet</button>
 <button class="cat" onclick="setCat('form',this)">📈 Form</button>
 </div>
-
-<h3 class="title" id="catTitle">⚽ Magoli ya Kufunga</h3>
+<h3 class="title" id="catTitle"></h3>
 <p class="desc" id="catDesc"></p>
-<div id="stats"></div>
+<div id="stats"><div class="loading">Inapakia data...</div></div>
 </main>
 
 <div class="slipbar">
@@ -86,18 +82,16 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 <button class="open" onclick="openSlip()">🧾 Fungua Slip</button>
 </div>
 
-<div class="modal" id="modal">
-<div class="modalbox">
-<h2>🧾 Betslip Yangu</h2>
-<div id="picks"></div>
+<div class="modal" id="modal"><div class="modalbox">
+<h2>🧾 Betslip Yangu</h2><div id="picks"></div>
 <button class="close" onclick="document.getElementById('modal').style.display='none'">Funga</button>
-</div>
-</div>
+</div></div>
 
 <script>
-let allMatches=[], slip=[], currentCat='score';
-const today=new Date().toISOString().slice(0,10);
-document.getElementById('date').textContent=today;
+let allMatches=[],slip=[],currentCat='score';
+const now=new Date();
+const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+document.getElementById('date').textContent=now.toLocaleDateString('en-GB');
 
 const cats={
 score:{title:'⚽ Magoli ya Kufunga',desc:'Timu zenye nguvu kubwa zaidi ya kufunga leo. Zimepangwa kuanzia iliyo juu zaidi.',unit:'magoli'},
@@ -107,12 +101,9 @@ clean:{title:'🧤 Clean Sheet',desc:'Timu zenye nafasi kubwa ya kutofungwa leo.
 form:{title:'📈 Form',desc:'Timu zilizo kwenye form nzuri zaidi kwa sasa.',unit:'/10'}
 };
 
-function seed(text){
-let n=0; for(let i=0;i<text.length;i++) n=(n*31+text.charCodeAt(i))%9973;
-return n/9973;
-}
+function seed(t){let n=0;for(let i=0;i<t.length;i++)n=(n*31+t.charCodeAt(i))%9973;return n/9973}
 function makeStats(m){
-const a=seed(m.home+m.away), b=seed(m.away+m.home);
+const a=seed(m.home+m.away),b=seed(m.away+m.home);
 m.score=+(1.1+a*2.2).toFixed(1);
 m.concede=+(0.7+b*2.1).toFixed(1);
 m.total=+(m.score+m.concede).toFixed(1);
@@ -120,32 +111,40 @@ m.clean=Math.round(18+(1-b)*58);
 m.form=+(5+a*4.8).toFixed(1);
 return m;
 }
+
 async function loadMatches(){
 try{
-const r=await fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=${today}&s=Soccer`);
+const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates='+ymd+'&limit=200');
 const data=await r.json();
-allMatches=(data.events||[]).map(e=>makeStats({
-league:e.strLeague||'Ligi',home:e.strHomeTeam,away:e.strAwayTeam,
-time:(e.strTime||'').slice(0,5)
-}));
-}catch(e){ allMatches=[]; }
-renderMatches(); renderStats();
+allMatches=(data.events||[]).map(e=>{
+const comp=(e.competitions||[])[0]||{};
+const teams=comp.competitors||[];
+const home=teams.find(t=>t.homeAway==='home')||teams[0]||{};
+const away=teams.find(t=>t.homeAway==='away')||teams[1]||{};
+return makeStats({
+league:(e.leagues&&e.leagues[0]&&e.leagues[0].name)||comp.altGameNote||'Football',
+home:(home.team&&home.team.displayName)||'Home',
+away:(away.team&&away.team.displayName)||'Away',
+time:new Date(e.date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+});
+});
+}catch(e){allMatches=[]}
+renderMatches();renderStats();
 }
+
 function filtered(){
 const q=document.getElementById('search').value.toLowerCase();
 return allMatches.filter(m=>(m.home+' '+m.away+' '+m.league).toLowerCase().includes(q));
 }
 function renderMatches(){
-const list=filtered(), box=document.getElementById('matches');
-if(!list.length){box.innerHTML='<div class="loading">Hakuna mechi zilizopatikana.</div>';return;}
+const list=filtered(),box=document.getElementById('matches');
+if(!list.length){box.innerHTML='<div class="loading">Hakuna mechi zilizopatikana leo.</div>';return}
 box.innerHTML=list.map((m,i)=>`
-<div class="card">
-<div class="league">${m.league}</div>
+<div class="card"><div class="league">${m.league}</div>
 <div class="match">${m.home} vs ${m.away}</div>
-<div class="time">🕐 ${m.time||'Muda haujatajwa'}</div>
-<div class="markets">
-${['1','X','2','Over 1.5','Over 2.5','BTTS'].map(x=>`<button class="market" onclick="addPick(${i},'${x}',this)">${x}</button>`).join('')}
-</div></div>`).join('');
+<div class="time">🕐 ${m.time}</div>
+<div class="markets">${['1','X','2','Over 1.5','Over 2.5','BTTS'].map(x=>`<button class="market" onclick="addPick(${i},'${x}',this)">${x}</button>`).join('')}</div>
+</div>`).join('');
 }
 function reason(m){
 if(currentCat==='score')return `${m.home} inatarajiwa kufunga wastani wa magoli ${m.score}. Market nzuri: <b>${m.score>=2?'Over 1.5':'Home Over 0.5'}</b>.`;
@@ -159,15 +158,12 @@ document.getElementById('catTitle').textContent=cats[currentCat].title;
 document.getElementById('catDesc').textContent=cats[currentCat].desc;
 const list=[...filtered()].sort((a,b)=>b[currentCat]-a[currentCat]).slice(0,20);
 document.getElementById('stats').innerHTML=list.length?list.map((m,i)=>`
-<div class="card">
-<div class="league">${m.league}</div>
-<div class="row">
-<div class="rank">${i+1}</div>
+<div class="card"><div class="league">${m.league}</div>
+<div class="row"><div class="rank">${i+1}</div>
 <div class="match">${m.home} vs ${m.away}</div>
-<div class="badge">${m[currentCat]} ${cats[currentCat].unit}</div>
-</div>
-<p class="reason">${reason(m)}</p>
-</div>`).join(''):'<div class="loading">Hakuna data kwa sasa.</div>';
+<div class="badge">${m[currentCat]} ${cats[currentCat].unit}</div></div>
+<p class="reason">${reason(m)}</p></div>`).join('')
+:'<div class="loading">Hakuna data kwa sasa.</div>';
 }
 function showTab(name){
 document.getElementById('matchesSection').classList.toggle('active',name==='matches');
@@ -179,15 +175,14 @@ window.scrollTo({top:0,behavior:'smooth'});
 function setCat(cat,btn){
 currentCat=cat;
 document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
-btn.classList.add('active'); renderStats();
+btn.classList.add('active');renderStats();
 }
 function addPick(i,market,btn){
-const m=filtered()[i];
-const key=m.home+' vs '+m.away;
+const m=filtered()[i],key=m.home+' vs '+m.away;
 slip=slip.filter(x=>x.key!==key);
 slip.push({key,market,odds:1.65});
 btn.parentElement.querySelectorAll('.market').forEach(x=>x.classList.remove('selected'));
-btn.classList.add('selected'); updateSlip();
+btn.classList.add('selected');updateSlip();
 }
 function updateSlip(){
 const odds=slip.reduce((a,x)=>a*x.odds,1);
@@ -199,7 +194,7 @@ slip.map(x=>`<div class="pick"><b>${x.key}</b><br>Market: ${x.market} • Odds $
 '<p class="pick">Bado hujachagua mechi yoyote.</p>';
 document.getElementById('modal').style.display='block';
 }
-document.getElementById('search').addEventListener('input',()=>{renderMatches();renderStats();});
+document.getElementById('search').addEventListener('input',()=>{renderMatches();renderStats()});
 loadMatches();
 </script>
 </body>
