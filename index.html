@@ -82,6 +82,9 @@ header{padding:22px 18px 14px;background:linear-gradient(135deg,#052e16,#14532d 
 <button class="cat" onclick="setCat('total',this)">🔥 Jumla ya Magoli</button>
 <button class="cat" onclick="setCat('clean',this)">🧤 Clean Sheet</button>
 <button class="cat" onclick="setCat('form',this)">📈 Form</button>
+<button class="cat" onclick="setCat('corners',this)">🚩 Kona</button>
+<button class="cat" onclick="setCat('cards',this)">🟨 Kadi</button>
+<button class="cat" onclick="setCat('shots',this)">🎯 Shots on Target</button>
 <button class="cat ai" onclick="setCat('ai',this)">🤖 Ushauri wa AI</button>
 </div>
 <h3 class="title" id="catTitle"></h3>
@@ -111,7 +114,10 @@ concede:{title:'🥅 Magoli ya Kufungwa',desc:'Timu zinazofungwa sana peke yake,
 total:{title:'🔥 Jumla ya Magoli',desc:'Mechi zinazotarajiwa kuwa na magoli mengi kwa ujumla.',unit:'magoli'},
 clean:{title:'🧤 Clean Sheet',desc:'Timu zenye nafasi kubwa ya kutofungwa leo, moja moja.',unit:'%'},
 form:{title:'📈 Form',desc:'Timu zilizo kwenye current form nzuri zaidi, moja moja.',unit:'/10'},
-ai:{title:'🤖 Ushauri wa AI',desc:'Deep analysis: kufunga, kufungwa, jumla ya magoli, clean sheet, current form, H2H na hali za timu husika. Kila mechi inapata market 2 bora zaidi.'}
+corners:{title:'🚩 Kona',desc:'Timu zinazopata kona nyingi peke yake, zimepangwa kuanzia inayopata zaidi.',unit:'kona'},
+cards:{title:'🟨 Kadi',desc:'Timu zinazopata kadi nyingi peke yake, zimepangwa kuanzia inayopata zaidi.',unit:'kadi'},
+shots:{title:'🎯 Shots on Target',desc:'Timu zinazopiga mashuti mengi golini peke yake, zimepangwa kuanzia inayopiga zaidi.',unit:'shots'},
+ai:{title:'🤖 Ushauri wa AI',desc:'Deep analysis ya markets zote: matokeo, magoli, HT, kona, kadi, shots on target na clean sheet. Kila mechi inapata market 2 bora zaidi.'}
 };
 
 function seed(t){let n=0;for(let i=0;i<t.length;i++)n=(n*31+t.charCodeAt(i))%9973;return n/9973}
@@ -126,16 +132,19 @@ const momentum=+(4+seed(name+'mom')*6).toFixed(1);
 const injuryRisk=seed(name+'inj');
 const injuries=injuryRisk>0.72?'Wachezaji muhimu wanakosekana':injuryRisk>0.42?'Majeruhi machache':'Kikosi kimekamilika';
 const venuePower=venue==='Nyumbani'?8.5:6;
-const cond=+clamp((fitness*0.25)+(Math.min(rest,7)/7*10*0.2)+(motivation*0.2)+(momentum*0.2)+(venuePower*0.15)-((1-injuryRisk)*0)+(injuryRisk>0.72?-1.2:injuryRisk>0.42?-0.5:0),1,10).toFixed(1);
-return{name,opp,league,venue,fitness,rest,motivation,momentum,injuries,cond,
-score:+(0.8+a*2.4).toFixed(1),
+const cond=+clamp((fitness*0.25)+(Math.min(rest,7)/7*10*0.2)+(motivation*0.2)+(momentum*0.2)+(venuePower*0.15)+(injuryRisk>0.72?-1.2:injuryRisk>0.42?-0.5:0),1,10).toFixed(1);
+const score=+(0.8+a*2.4).toFixed(1);
+return{name,opp,league,venue,fitness,rest,motivation,momentum,injuries,cond,score,
 concede:+(0.5+b*2.3).toFixed(1),
 clean:Math.round(15+(1-b)*62),
-form:+(4.5+c*5.3).toFixed(1)};
+form:+(4.5+c*5.3).toFixed(1),
+corners:+(2.8+seed(name+'corners')*4.6+(venue==='Nyumbani'?0.7:0)).toFixed(1),
+cards:+(1.1+seed(name+'cards')*2.6).toFixed(1),
+shots:+(2.2+score*1.7+seed(name+'shots')*2.2).toFixed(1)};
 }
 
 function condText(t){
-return `💪 Hali ya <b>${t.name}</b>: ${t.cond}/10 • 🏥 ${t.injuries} • 😮‍💨 Ime pumzika siku ${t.rest} • 🔥 Momentum ${t.momentum}/10 • 🎯 Motisha ${t.motivation}/10`;
+return `💪 Hali ya <b>${t.name}</b>: ${t.cond}/10 • 🏥 ${t.injuries} • 😮‍💨 Imepumzika siku ${t.rest} • 🔥 Momentum ${t.momentum}/10 • 🎯 Motisha ${t.motivation}/10`;
 }
 
 function makeMatch(league,home,away,time){
@@ -146,26 +155,64 @@ const axg=clamp((a.score+h.concede)/2+(a.form-h.form)*0.08+(a.cond-h.cond)*0.09,
 const h2hGoals=+(1.4+seed(home+'h2h'+away)*2.4).toFixed(1);
 const h2hHome=seed(home+'h2hwin'+away);
 const total=+(((hxg+axg)*0.7)+(h2hGoals*0.3)).toFixed(1);
-return{league,home,away,time,h,a,hxg:+hxg.toFixed(1),axg:+axg.toFixed(1),total,h2hGoals,h2hHome};
+return{league,home,away,time,h,a,hxg:+hxg.toFixed(1),axg:+axg.toFixed(1),total,h2hGoals,h2hHome,
+totalCorners:+(h.corners+a.corners).toFixed(1),
+totalCards:+(h.cards+a.cards).toFixed(1),
+totalShots:+(h.shots+a.shots).toFixed(1)};
 }
 
 function aiPicks(m){
 const diff=(m.hxg-m.axg)+(m.h.form-m.a.form)*0.12+(m.h.cond-m.a.cond)*0.14+(m.h2hHome-0.5)*0.5;
-const pHome=clamp(38+diff*16,12,82);
-const pAway=clamp(38-diff*16,12,82);
+const pHome=clamp(38+diff*15,10,80);
+const pAway=clamp(38-diff*15,10,80);
+const pDraw=clamp(30-Math.abs(diff)*6,16,32);
 const list=[
-{name:'Over 1.5',p:clamp(28+m.total*17,35,93)},
-{name:'Over 2.5',p:clamp(8+m.total*19,18,88)},
-{name:'Under 3.5',p:clamp(112-m.total*18,30,92)},
-{name:'Under 2.5',p:clamp(96-m.total*20,22,90)},
-{name:m.home+' Over 0.5',p:clamp(42+m.hxg*24,40,94)},
-{name:m.away+' Over 0.5',p:clamp(42+m.axg*24,40,94)},
-{name:'1X ('+m.home+' au Draw)',p:clamp(pHome+24,40,94)},
-{name:'X2 ('+m.away+' au Draw)',p:clamp(pAway+24,40,94)},
-{name:'1 ('+m.home+' kushinda)',p:pHome},
-{name:'2 ('+m.away+' kushinda)',p:pAway}
-];
-return list.sort((x,y)=>y.p-x.p).slice(0,2).map(x=>({name:x.name,p:Math.round(x.p)}));
+{g:'result',name:'1 ('+m.home+' kushinda)',p:pHome},
+{g:'result',name:'X (Draw)',p:pDraw},
+{g:'result',name:'2 ('+m.away+' kushinda)',p:pAway},
+{g:'double',name:'1X ('+m.home+' au Draw)',p:clamp(pHome+pDraw,40,92)},
+{g:'double',name:'X2 ('+m.away+' au Draw)',p:clamp(pAway+pDraw,40,92)},
+{g:'double',name:'12 (Mshindi atapatikana)',p:clamp(pHome+pAway,45,90)},
+{g:'goals',name:'Over 0.5',p:clamp(55+m.total*13,60,96)},
+{g:'goals',name:'Over 1.5',p:clamp(26+m.total*17,35,92)},
+{g:'goals',name:'Over 2.5',p:clamp(6+m.total*19,18,88)},
+{g:'goals',name:'Over 3.5',p:clamp(-14+m.total*19,10,82)},
+{g:'goals',name:'Under 1.5',p:clamp(88-m.total*18,15,85)},
+{g:'goals',name:'Under 2.5',p:clamp(98-m.total*20,22,90)},
+{g:'goals',name:'Under 3.5',p:clamp(114-m.total*18,30,93)},
+{g:'teamgoals',name:m.home+' Over 0.5',p:clamp(40+m.hxg*24,40,94)},
+{g:'teamgoals',name:m.home+' Over 1.5',p:clamp(12+m.hxg*30,20,88)},
+{g:'teamgoals',name:m.away+' Over 0.5',p:clamp(40+m.axg*24,40,94)},
+{g:'teamgoals',name:m.away+' Over 1.5',p:clamp(12+m.axg*30,20,88)},
+{g:'ht',name:'HT Over 0.5',p:clamp(30+m.total*15,40,90)},
+{g:'ht',name:'HT 1 ('+m.home+' kuongoza HT)',p:clamp(pHome*0.72,12,62)},
+{g:'ht',name:'HT X (Draw HT)',p:clamp(52-Math.abs(diff)*7,28,55)},
+{g:'ht',name:'HT 2 ('+m.away+' kuongoza HT)',p:clamp(pAway*0.72,12,62)},
+{g:'corners',name:'Corners Over 7.5',p:clamp(28+m.totalCorners*6,40,94)},
+{g:'corners',name:'Corners Over 8.5',p:clamp(16+m.totalCorners*6.2,30,92)},
+{g:'corners',name:'Corners Over 9.5',p:clamp(4+m.totalCorners*6.4,22,90)},
+{g:'corners',name:'Corners Under 9.5',p:clamp(112-m.totalCorners*6.2,28,92)},
+{g:'teamcorners',name:m.home+' Corners Over 4.5',p:clamp(14+m.h.corners*12,25,90)},
+{g:'teamcorners',name:m.away+' Corners Over 3.5',p:clamp(20+m.a.corners*12,28,90)},
+{g:'cards',name:'Cards Over 2.5',p:clamp(32+m.totalCards*12,38,93)},
+{g:'cards',name:'Cards Over 3.5',p:clamp(14+m.totalCards*13,28,90)},
+{g:'cards',name:'Cards Under 3.5',p:clamp(104-m.totalCards*13,25,90)},
+{g:'teamcards',name:m.home+' Cards Over 1.5',p:clamp(16+m.h.cards*24,28,88)},
+{g:'teamcards',name:m.away+' Cards Over 1.5',p:clamp(16+m.a.cards*24,28,88)},
+{g:'shots',name:'Shots on Target Over 7.5',p:clamp(12+m.totalShots*6.4,30,92)},
+{g:'shots',name:'Shots on Target Over 8.5',p:clamp(2+m.totalShots*6.4,22,90)},
+{g:'teamshots',name:m.home+' Shots on Target Over 3.5',p:clamp(22+m.h.shots*11,32,92)},
+{g:'teamshots',name:m.home+' Shots on Target Over 4.5',p:clamp(8+m.h.shots*12,22,88)},
+{g:'teamshots',name:m.away+' Shots on Target Over 3.5',p:clamp(22+m.a.shots*11,32,92)},
+{g:'teamshots',name:m.away+' Shots on Target Over 4.5',p:clamp(8+m.a.shots*12,22,88)},
+{g:'clean',name:m.home+' Clean Sheet',p:clamp(m.h.clean+6,20,88)},
+{g:'clean',name:m.away+' Clean Sheet',p:clamp(m.a.clean+6,20,88)},
+{g:'wtn',name:m.home+' Win to Nil',p:clamp(pHome*0.55+m.h.clean*0.25,15,72)},
+{g:'wtn',name:m.away+' Win to Nil',p:clamp(pAway*0.55+m.a.clean*0.25,15,72)}
+].sort((x,y)=>y.p-x.p);
+const best=list[0];
+const second=list.find(x=>x.g!==best.g)||list[1];
+return[best,second].map(x=>({name:x.name,p:Math.round(x.p)}));
 }
 
 async function loadMatches(){
@@ -200,7 +247,7 @@ box.innerHTML=list.map((m,i)=>`
 <div class="card"><div class="league">${m.league}</div>
 <div class="match">${m.home} vs ${m.away}</div>
 <div class="time">🕐 ${m.time}</div>
-<div class="markets">${['1','X','2','Over 1.5','Over 2.5','BTTS'].map(x=>`<button class="market" onclick="addPick(${i},'${x}',this)">${x}</button>`).join('')}</div>
+<div class="markets">${['1','X','2','1X','X2','12','Over 0.5','Over 1.5','Over 2.5','Over 3.5','Under 1.5','Under 2.5','Under 3.5','GG','NG','Home Over 0.5','Home Over 1.5','Away Over 0.5','Away Over 1.5','HT Over 0.5','HT 1','HT X','HT 2','Corners Over 7.5','Corners Over 8.5','Corners Over 9.5','Cards Over 2.5','Cards Over 3.5','Home Clean Sheet','Away Clean Sheet'].map(x=>`<button class="market" onclick="addPick(${i},'${x}',this)">${x}</button>`).join('')}</div>
 </div>`).join('');
 }
 
@@ -209,6 +256,9 @@ let base='';
 if(currentCat==='score')base=`${t.name} inafunga wastani wa magoli ${t.score} kwa mechi, form yake ni ${t.form}/10. Inacheza ${t.venue.toLowerCase()} dhidi ya ${t.opp}.`;
 else if(currentCat==='concede')base=`${t.name} inafungwa wastani wa magoli ${t.concede} kwa mechi. Mpinzani wake leo ni ${t.opp}.`;
 else if(currentCat==='clean')base=`${t.name} ina nafasi ya ${t.clean}% ya clean sheet. Inafungwa wastani wa magoli ${t.concede} tu kwa mechi.`;
+else if(currentCat==='corners')base=`${t.name} inapata wastani wa kona ${t.corners} kwa mechi. Market nzuri: <b>${t.name} Corners Over ${t.corners>=5.5?'4.5':'3.5'}</b>.`;
+else if(currentCat==='cards')base=`${t.name} inapata wastani wa kadi ${t.cards} kwa mechi. Market nzuri: <b>${t.name} Cards Over ${t.cards>=2.2?'1.5':'0.5'}</b>.`;
+else if(currentCat==='shots')base=`${t.name} inapiga wastani wa shots on target ${t.shots} kwa mechi na inafunga magoli ${t.score}. Market nzuri: <b>${t.name} Shots on Target Over ${t.shots>=5?'4.5':'3.5'}</b>.`;
 else base=`${t.name} iko kwenye form ya ${t.form}/10. Inafunga ${t.score} na kufungwa ${t.concede} kwa mechi.`;
 return base+`<div class="cond">${condText(t)}</div>`;
 }
@@ -228,7 +278,10 @@ box.innerHTML=list.length?list.map(({m,picks},i)=>`
 <p class="reason">
 🔎 <b>Deep analysis:</b> ${m.home} inafunga ${m.h.score}, inafungwa ${m.h.concede}, form ${m.h.form}/10, clean sheet ${m.h.clean}%.<br>
 ${m.away} inafunga ${m.a.score}, inafungwa ${m.a.concede}, form ${m.a.form}/10, clean sheet ${m.a.clean}%.<br>
-🤝 <b>H2H:</b> wastani wa magoli ${m.h2hGoals} kwa mechi zao. Jumla inayotarajiwa leo: magoli ${m.total}.
+🤝 <b>H2H:</b> wastani wa magoli ${m.h2hGoals}. Jumla inayotarajiwa leo: magoli ${m.total}.<br>
+🚩 Kona zinazotarajiwa: <b>${m.totalCorners}</b> (${m.home} ${m.h.corners}, ${m.away} ${m.a.corners})<br>
+🟨 Kadi zinazotarajiwa: <b>${m.totalCards}</b> (${m.home} ${m.h.cards}, ${m.away} ${m.a.cards})<br>
+🎯 Shots on target zinazotarajiwa: <b>${m.totalShots}</b> (${m.home} ${m.h.shots}, ${m.away} ${m.a.shots})
 </p>
 <div class="cond">${condText(m.h)}<br><br>${condText(m.a)}</div>
 <div class="pickbox best"><div class="picktop">
